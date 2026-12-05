@@ -12,7 +12,6 @@ import { formatReadingTime } from "@/lib/reading-time";
 import { CATEGORY_LABELS } from "@/lib/categories";
 import { BlogIndex } from "@/components/blog-index";
 import { PostCard } from "@/components/post-card";
-import { NewsletterCta } from "@/components/newsletter-cta";
 import { PreviewList } from "@/components/preview-list";
 import { previewUnpublished } from "@/lib/preview";
 
@@ -109,10 +108,6 @@ export default function BlogListingPage() {
           items={scheduled}
         />
       )}
-
-      <div className="mt-16">
-        <NewsletterCta source="blog-index" />
-      </div>
     </div>
   );
 }

@@ -11,9 +11,8 @@ One directory per post, written by `/create-content`, named like the post
 | `reddit.md` | `Subreddit:`, `Title:`, blank line, body ending with the URL (tutorials) | a person |
 
 No header lines inside the files. Title, URL, and shape come from the post's
-frontmatter when `tools/notify_surface.py` drops the kit into Discord on
-publish morning, one section per outlet, so the routine is: open Discord on
-your phone, copy, paste, answer replies.
+frontmatter. On publish morning the routine is: open this folder, copy, paste,
+answer replies.
 
 Posts from before the layout existed have only `x.md` and `linkedin.md`,
 migrated from their old frontmatter.

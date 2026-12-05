@@ -1,36 +1,30 @@
 ---
-description: Ledger of upcoming Mondays: shipped, half-shipped, or empty. Optionally post to Discord.
+description: Ledger of upcoming Mondays: shipped, half-shipped, or empty.
 ---
 
 Run the buffer check to see which upcoming Mondays still need a `/create-content`.
 
 Usage:
 - `/check-buffer` — the ledger
-- `/check-buffer --notify` — the ledger, posted to Discord (the Saturday workflow does this; you rarely need to)
 
 Execute:
 ```
 uv run tools/buffer_check.py
 ```
 
-**This never posts to Discord** unless `--notify` is passed. A webhook in
-`.env.local` does not change that.
-
 ## How to read it
 
-One `/create-content` fills one Monday: a post, the issue derived from it,
-and the surface kit. The ledger is one row per Monday for the next two months:
+One `/create-content` fills one Monday: a post and its surface kit. The ledger is one row per Monday for the next two months:
 
 ```
-Mon Sep 14   Run Claude Code From Your Phone…   ✉ The agents run, I go buy shrimp
-Mon Sep 21   Run Claude Code on Any Model…      ✉ …
+Mon Sep 14   Run Claude Code From Your Phone…
+Mon Sep 21   Run Claude Code on Any Model…
 Mon Sep 28   —
 ```
 
 | Row | Meaning |
 |---|---|
-| post and ✉ issue | shipped |
-| post with `⚠️ no issue`, or the reverse | half-shipped; the report says what to run |
+| post | shipped |
 | post with `⚠️ kit missing …` | the surface kit is incomplete; run `uv run tools/verify_content.py <stem>` |
 | — | empty; needs a `/create-content` |
 
@@ -43,13 +37,5 @@ off-cadence so a file moved to a Tuesday cannot silently vanish.
 
 ## What to do with it
 
-If the next Monday is open: `/create-content <transcript>`. If a Monday is
-half-shipped, spawn the writer the report names on that post's transcript.
-To pull a later post forward into a gap: `uv run tools/move_post_date.py
-<from> <to>` for the post (its surface kit moves with it) and again with
-`--stream newsletter` for its issue.
-
-## Automation
-
-`.github/workflows/buffer-check.yml` runs this every Saturday at 12:00 UTC
-with `--force` (an alias for `--notify`) and the webhook from GitHub secrets.
+If the next Monday is open: `/create-content <transcript>`. To pull a later post forward into a gap: `uv run tools/move_post_date.py
+<from> <to>` (its surface kit moves with it).

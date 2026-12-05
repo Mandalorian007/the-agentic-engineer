@@ -6,9 +6,7 @@ import { AUTHOR, AUTHOR_SIGNATURE } from "@/lib/site";
  * Sign-off block for the end of a post.
  *
  * A reader who just spent ten minutes inside an argument should be able to see
- * whose argument it was without hunting for the nav. This is the web version;
- * the email version of the same sign-off lives in the Buttondown template,
- * since the feed only carries post body content.
+ * whose argument it was without hunting for the nav.
  */
 export function AuthorSignature() {
   return (

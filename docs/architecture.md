@@ -7,7 +7,7 @@
 
 ## Overview
 
-The Agentic Engineer is a fully automated blogging platform built with Next.js 16. The system handles the complete content lifecycle: a spoken transcript in, then a blog post with an AI-generated hero image, a newsletter issue, per-outlet distribution copy, quality control that fixes in place, a deterministic verify gate, scheduled publishing, and automated tweeting plus a Discord drop of the hand-posted copy via GitHub Actions.
+The Agentic Engineer is a fully automated blogging platform built with Next.js 16. The system handles the complete content lifecycle: a spoken transcript in, then a blog post with an AI-generated hero image, per-outlet distribution copy, quality control that fixes in place, a deterministic verify gate, scheduled publishing, and automated tweeting via GitHub Actions.
 
 ### Tech Stack
 
@@ -34,17 +34,15 @@ The Agentic Engineer is a fully automated blogging platform built with Next.js 1
 the-agentic-engineer/
 ├── .claude/                      # Claude Code commands, agents, skills
 │   ├── commands/
-│   │   ├── create-content.md     # ENTRY POINT: transcript → post + issue + surface kit + verify + push
+│   │   ├── create-content.md     # ENTRY POINT: transcript → post + surface kit + verify + push
 │   │   ├── check-buffer.md       # Ledger of upcoming Mondays
 │   │   ├── traffic.md            # Human-filtered traffic report
 │   │   └── setup.md              # Environment check
 │   ├── agents/                   # Subagents /create-content drives
 │   │   ├── blog-writer.md        # Post MDX + hero image, decides category and shape
-│   │   ├── newsletter-writer.md  # Issue MDX derived from post + transcript
 │   │   ├── x-writer.md           # surface/<stem>/x.md
 │   │   ├── linkedin-writer.md    # surface/<stem>/linkedin.md + hn.md | reddit.md
 │   │   ├── post-qc.md            # Fix-in-place quality control for the post
-│   │   ├── issue-qc.md           # Fix-in-place quality control for the issue
 │   │   └── social-qc.md          # Fix-in-place quality control for the kit
 │   ├── skills/
 │   │   ├── my-voice/             # The voice, defined once; every agent loads it
@@ -137,8 +135,8 @@ The command is the orchestrator. It runs, in order:
 1. **Date** - `next_publish_date.py`, or `--date`
 2. **Clean the transcript** (in the orchestrator, not a subagent) - filler out, technical terms resolved, voice and order kept. A sensitivity scan lists third-party names, emails, employer internals and the like; if anything is found the command asks once, per item, whether to keep, abstract, or cut. Writes `transcripts/<stem>.md`. This is the only step that can ask.
 3. **`blog-writer`** (sequential, downstream needs its output) - `website/content/posts/<stem>.mdx` with `title, description, date, category, hashtags, shape` and a hero image via `aitk`. If `aitk` fails the run halts and reports the command and error verbatim; it resumes when the user says it is fixed.
-4. **`newsletter-writer`, `x-writer`, `linkedin-writer`** (parallel) - the issue, `surface/<stem>/x.md`, `surface/<stem>/linkedin.md` and `hn.md` (claim) or `reddit.md` (tutorial)
-5. **`post-qc`, `issue-qc`, `social-qc`** (parallel, fresh context) - run the checks, fix in place, re-check, return `clean` or the one unfixable item
+4. **`x-writer`, `linkedin-writer`** (parallel) - `surface/<stem>/x.md`, `surface/<stem>/linkedin.md` and `hn.md` (claim) or `reddit.md` (tutorial)
+5. **`post-qc`, `social-qc`** (parallel, fresh context) - run the checks, fix in place, re-check, return `clean` or the one unfixable item
 6. **`tools/verify_content.py <stem>`** - every check, one row each (see below); failed rows are handed back to the named writer, at most twice
 7. **Commit and push** - only on a clean table, and not with `--no-push`
 
@@ -152,13 +150,12 @@ Every subagent prompt opens with `Load the following skills for consistency: <my
 |---|---|---|
 | transcript (T1-T5) | orchestrator | exists, length, no filler, no dashes, no emails or phone numbers |
 | post (P1-P18) | `blog-writer` | exact frontmatter keys, date matches stem and publish time, category, shape, no `social:`, title and description lengths, hero image, image references resolve, alt text, heading structure, body length, no dashes, no tenure or consulting language, vale, links |
-| issue (I1-I13) | `newsletter-writer` | keys, date matches post, subject and description lengths, archive_date, body length, code block, no local images, no dashes, no tenure or consulting language, vale, `send_issue.py --dry-run` composes with absolute links |
 | surface (S1-S8) | `x-writer`, `linkedin-writer`, `social-qc` | kit exists, tweet within the t.co budget with no URL, LinkedIn within limits with a hook line, the platform file matches the shape, hn.md title and comment, reddit.md subreddit and body and URL, no stray files, no tenure or consulting language |
 | qc (Q1-Q4) | orchestrator | image directory, no other entry on the date, date is a publish day, working tree holds only this post |
 
 The last line, `RE-RUN: <owner> (<ids>)`, is what the orchestrator uses to re-spawn exactly the writers that need to go again. Image rows are never re-run; a failure there is external breakage and goes to the user.
 
-`tools/seo_check.py` and `tools/issue_check.py` remain as human-readable reports; both are thin CLIs over `lib/post_checks.py` and `lib/issue_checks.py`, which the verify gate also uses, so the numbers agree.
+`tools/seo_check.py` remains as a human-readable report; it is a thin CLI over `lib/post_checks.py`, which the verify gate also uses, so the numbers agree.
 
 ### 4. Deployment
 
@@ -406,37 +403,9 @@ https://agentic-engineer.com/blog/{slug}
 
 ---
 
-## Content Buffer Monitoring
+## Content Buffer
 
-### How It Works
-
-A GitHub Action runs every **Saturday at 8am EST** to monitor the content pipeline and send a status update via Discord webhook.
-
-**Implementation** (`.github/workflows/buffer-check.yml` + `tools/buffer_check.py`):
-
-```bash
-# Runs periodically via GitHub Actions
-uv run tools/buffer_check.py --force
-```
-
-**Discord Notification Format:**
-- 🎨 **Color-coded urgency** rated on slots filled before the first gap (green ≥3, orange 1-2, red 0), taking the worse of the two streams
-- 📊 **Buffer status** (months or weeks remaining, posts scheduled @ rate)
-- 📅 **Last scheduled post date**
-- ✍️ **When new content is needed**
-- 📝 **Complete list of scheduled posts with titles**
-
-**Key Features:**
-- ✅ **Periodic check-in** - Always know your content status without manual tracking
-- ✅ **Auto-loads .env.local** - Works locally and in GitHub Actions with same command
-- ✅ **Title extraction** - Parses MDX frontmatter for readable post titles
-- ✅ **Adaptive calculations** - Automatically adjusts for configured publishing frequency
-- ✅ **Zero manual work** - Set and forget monitoring
-
-**Setup:**
-1. Add `LOW_CONTENT_WEBHOOK` to GitHub secrets (Settings → Secrets → Actions)
-2. Workflow runs automatically every Saturday morning
-3. Test locally: `uv run tools/buffer_check.py --force`
+`uv run tools/buffer_check.py` (or `/check-buffer`) prints a ledger of upcoming Mondays, shipped or empty, rated on how many are filled before the first gap (✅ ≥3, ⚠️ 1-2, 🚨 0). It is a local report with no notifications.
 
 ---
 
@@ -570,7 +539,6 @@ Professional layouts from [shadcnblocks.com](https://www.shadcnblocks.com/) (Pro
 - Multi-column layout
 - Social media links
 - Mobile accordion view
-- Newsletter signup ready
 
 **Setup:** See `docs/shadcnblocks-setup.md` for configuration details.
 
@@ -848,25 +816,11 @@ uv run tools/setup_check.py
 
 #### buffer_check.py
 ```bash
-uv run tools/buffer_check.py --force
+uv run tools/buffer_check.py
 ```
 
-**Purpose:** Monitor content buffer and send Discord notification
-**Configuration:** Reads `publishing` section from `blog-config.yaml` to calculate buffer metrics
-**Output:** Status update with scheduled posts (months-based for monthly, weeks-based for weekly)
-**Requires:** `LOW_CONTENT_WEBHOOK` in `.env.local` or GitHub secrets
-
-**Automated Usage:**
-- GitHub Action runs every Saturday at 8am EST
-- Sends color-coded Discord notification
-- Shows buffer remaining (months or weeks), scheduled posts, and deadlines
-- Automatically adapts to configured publishing frequency (weekly, biweekly or monthly)
-
-**Manual Testing:**
-```bash
-# Send test notification (auto-loads .env.local)
-uv run tools/buffer_check.py --force
-```
+**Purpose:** Print the content buffer ledger (local report, no notifications)
+**Configuration:** Reads `publishing` section from `blog-config.yaml`
 
 **Example Output:**
 ```

@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
-    "The terms for reading The Agentic Engineer and subscribing to its newsletter.",
+    "The terms for reading The Agentic Engineer.",
   alternates: { canonical: "/terms" },
   openGraph: { title: "Terms of Service", url: "/terms" },
 };

@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "What The Agentic Engineer collects, why, and how to have it deleted. The short version: an email address, only if you subscribe.",
+    "What The Agentic Engineer collects, why, and how to have it deleted. The short version: nothing beyond standard server logs.",
   alternates: { canonical: "/privacy" },
   openGraph: { title: "Privacy Policy", url: "/privacy" },
 };

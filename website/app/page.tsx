@@ -6,8 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
 import { ArrowRight } from "lucide-react";
-import { NewsletterForm } from "@/components/newsletter-form";
-import { NEWSLETTER_NAME, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
+import { SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
 import { getPostBySlug } from "@/lib/posts";
 import { formatReadingTime } from "@/lib/reading-time";
 
@@ -84,19 +83,6 @@ export default function Home() {
           Getting good results out of an agent is like teaching a new junior on
           the team. You already know how to do that. The work is writing it down.
         </p>
-        <div className="w-full max-w-xl pt-2">
-          <NewsletterForm source="home-hero" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            The <span className="font-medium text-foreground">{NEWSLETTER_NAME}</span>.
-            What I changed, what broke, and one thing you can paste into your own
-            repo. Every Monday. Unsubscribe whenever. Your address goes
-            to Buttondown and nowhere else, as described in the{" "}
-            <Link href="/privacy" className="underline underline-offset-4">
-              privacy policy
-            </Link>
-            .
-          </p>
-        </div>
       </section>
 
       {/* Start here */}

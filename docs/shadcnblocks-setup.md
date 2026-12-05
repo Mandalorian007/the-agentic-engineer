@@ -151,7 +151,6 @@ The CLI will automatically use your API key from the environment variable for au
 - Navigation columns
 - Accordion for mobile
 - Social icons
-- Newsletter form option
 
 ## Next Steps
 

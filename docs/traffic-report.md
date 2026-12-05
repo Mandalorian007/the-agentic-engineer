@@ -11,9 +11,8 @@ what it counts is datacenter traffic from Singapore and China with no referrer.
 |---|---|---|
 | Vercel Web Analytics | the logged-in `vercel` CLI (or `VERCEL_TOKEN` in CI) | visitors by day, page, referrer, country, device; the human/raw split |
 | Google Search Console | `GSC_SERVICE_ACCOUNT_FILE` or `GSC_SERVICE_ACCOUNT_JSON` | real search clicks, impressions, position, and the queries themselves |
-| Buttondown | `BUTTONDOWN_API_KEY` | subscriber count, new in window |
 
-Search Console and Buttondown are optional; the report says so when they are
+Search Console is optional; the report says so when it is
 missing rather than failing.
 
 ## The human filter

@@ -2,12 +2,11 @@
 """
 Traffic report: real readers, not crawlers, in one terminal-readable page.
 
-Pulls three feeds and lays them side by side so the numbers can be reasoned
+Pulls two feeds and lays them side by side so the numbers can be reasoned
 about without opening a dashboard:
 
   1. Vercel Web Analytics  (via the `vercel metrics` CLI, already logged in)
   2. Google Search Console (optional; needs a service account, see docs)
-  3. Buttondown            (subscriber count, new in window)
 
 The Vercel dashboard counts every visitor, and most of ours are datacenter
 crawlers (Singapore/China, no referrer). This report splits "humans" from
@@ -28,7 +27,6 @@ Environment (all optional, read from .env.local):
     GSC_SERVICE_ACCOUNT_FILE   Same key as a file path
     (neither set)              Application Default Credentials from gcloud; the
                                local path, see docs/traffic-report.md
-    BUTTONDOWN_API_KEY         Account key; newsletter section is skipped without it
 
 Exit codes:
     0  report printed
@@ -40,11 +38,10 @@ import json
 import os
 import subprocess
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import requests
 from dotenv import load_dotenv
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -232,34 +229,6 @@ def gsc_query(svc, site: str, since: date, until: date,
 
 
 # ---------------------------------------------------------------------------
-# Buttondown (optional)
-# ---------------------------------------------------------------------------
-
-def buttondown_subscribers(api_key: str, since: date) -> Dict[str, int]:
-    """Total regular subscribers and how many were created since `since`."""
-    headers = {"Authorization": f"Token {api_key}"}
-    base = "https://api.buttondown.com/v1/subscribers"
-    total = requests.get(
-        base, headers=headers, params={"type": "regular", "page_size": 1}, timeout=15
-    ).json().get("count", 0)
-
-    new = 0
-    url: Optional[str] = f"{base}?type=regular&ordering=-creation_date&page_size=100"
-    cutoff = datetime.combine(since, datetime.min.time(), tzinfo=timezone.utc)
-    while url:
-        page = requests.get(url, headers=headers, timeout=15).json()
-        stop = False
-        for sub in page.get("results", []):
-            created = datetime.fromisoformat(sub["creation_date"].replace("Z", "+00:00"))
-            if created < cutoff:
-                stop = True
-                break
-            new += 1
-        url = None if stop else page.get("next")
-    return {"total": total, "new": new}
-
-
-# ---------------------------------------------------------------------------
 # Presentation
 # ---------------------------------------------------------------------------
 
@@ -393,15 +362,6 @@ def build_report(args: argparse.Namespace) -> Dict[str, Any]:
             except Exception as e:  # noqa: BLE001 - best effort feed
                 report["gsc_error"] = str(e)
 
-    # --- Buttondown
-    report["newsletter"] = None
-    api_key = os.environ.get("BUTTONDOWN_API_KEY")
-    if api_key:
-        try:
-            report["newsletter"] = buttondown_subscribers(api_key, since)
-        except Exception as e:  # noqa: BLE001
-            report["newsletter_error"] = str(e)
-
     report["titles"] = titles
     return report
 
@@ -509,17 +469,6 @@ def render(r: Dict[str, Any]) -> str:
                    "feed that counts real search clicks and shows the queries.")
     out.append("")
 
-    # Newsletter
-    out.append("## Newsletter")
-    n = r.get("newsletter")
-    if n:
-        plural = "" if n["total"] == 1 else "s"
-        out.append(f"{n['total']} subscriber{plural}, {n['new']} new in window.")
-    elif r.get("newsletter_error"):
-        out.append(f"⚠️  Buttondown query failed: {r['newsletter_error']}")
-    else:
-        out.append("BUTTONDOWN_API_KEY not set; skipped.")
-    out.append("")
     return "\n".join(out)
 
 

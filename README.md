@@ -19,14 +19,13 @@ Worth reading first:
 | [`.vale.ini`](.vale.ini) | Prose linting. Posts fail if the writing is sloppy. |
 | [`.github/workflows/`](.github/workflows/) | Scheduled social posting and content-buffer checks. |
 | [`website/content/posts/`](website/content/posts/) | Every post, as source. |
-| [`newsletter/`](newsletter/) | The newsletter's copy, and notes on the Buttondown API. |
 
 `.claude/` is the interesting part. One command, `/create-content`, encodes
 the whole path from a spoken transcript to a Monday: the cleaned transcript,
-the post, the newsletter issue derived from it, the surface kit for the part
+the post, the surface kit for the part
 a person does by hand, a verify table proving every piece landed, and the
-commit. It does the work through seven subagents in `.claude/agents/`
-(four writers, three quality-control agents that fix in place), all of which
+commit. It does the work through five subagents in `.claude/agents/`
+(three writers, two quality-control agents that fix in place), all of which
 load one skill, `my-voice`, so the voice is defined once. Nothing in this
 repo is written by hand from a blank file.
 
@@ -36,29 +35,28 @@ If you are coming back to this repo after a while, this is all you need.
 
 | When | What | Command |
 |---|---|---|
-| Any day | Turn a transcript into next Monday's post, issue, and surface kit | `/create-content <transcript>` |
-| Publish morning (Monday) | Put the post in front of people, by hand | Open Discord, copy the surface kit: LinkedIn text post; Hacker News (claim posts) or Reddit (tutorials). Answer replies. |
-| Saturday | Discord tells you which Mondays are empty | `/check-buffer` any time to see it yourself |
+| Any day | Turn a transcript into next Monday's post and surface kit | `/create-content <transcript>` |
+| Publish morning (Monday) | Put the post in front of people, by hand | Open `surface/<stem>/`, copy the kit: LinkedIn text post; Hacker News (claim posts) or Reddit (tutorials). Answer replies. |
+| Any time | See which Mondays are empty | `/check-buffer` |
 | Monthly | Real readers, not crawlers | `/traffic` |
 
 `/create-content` does everything except the Monday paste: next open Monday,
-the cleaned transcript, the post, the newsletter issue derived from it, the
+the cleaned transcript, the post, the
 surface kit (tweet, LinkedIn, and Hacker News or Reddit copy), quality
-control, a verify table, commit, push. Nothing goes live at push; Vercel, the
-issue sender, and the tweet all fire on the post's date. Pass `--no-push` to
+control, a verify table, commit, push. Nothing goes live at push; Vercel and the tweet both fire on the post's date. Pass `--no-push` to
 stop before the push.
 
 The cadence is weekly, Mondays, set in `blog-config.yaml`. To pull a post
 into an earlier gap: `uv run tools/move_post_date.py <from> <to>` (its surface
-kit moves with it), again with `--stream newsletter` for its issue.
+kit moves with it).
 
 What changed on 2026-09-21, in case you remember the old shape: `/ship` and
 the five commands it chained became `/create-content` plus subagents; the
 input is a transcript rather than an idea; social copy moved out of post
 frontmatter into `surface/<stem>/` files; `tools/verify_content.py` gates the
 commit; the voice rules live in `.claude/skills/my-voice/`. Before that, on
-2026-09-12, the two pipelines became `/ship`, issues became derived from
-posts, and the cadence went weekly.
+2026-09-12, the two pipelines became `/ship` and the cadence went weekly.
+On 2026-12-05 the newsletter (Buttondown) was removed entirely; it's a blog again.
 
 ## Features
 
@@ -68,7 +66,7 @@ posts, and the cadence went weekly.
 - ✅ **Social Media Automation**: Auto-generate and post to Twitter/LinkedIn via GitHub Actions
 - ✅ **Quality Checks**: SEO analysis + Vale prose linting + Social validation
 - ✅ **Scheduled Publishing**: Configure publish cadence (weekly/monthly), posts auto-appear on schedule
-- ✅ **Content Buffer Monitoring**: Discord notifications for content pipeline status
+- ✅ **Content Buffer Report**: which upcoming Mondays are shipped or empty
 - ✅ **Category System**: 7 hardcoded categories for consistent organization
 - ✅ **Theme Toggle**: Light/dark mode with next-themes
 - ✅ **Vercel Deploy**: Automatic deployment on git push
@@ -102,7 +100,7 @@ posts, and the cadence went weekly.
    # Secrets come from Infisical (project linked in .infisical.yaml), not a
    # .env.local file. Log in once, then run tools through tools/with-secrets:
    infisical login
-   tools/with-secrets uv run tools/send_issue.py --dry-run
+   tools/with-secrets uv run tools/traffic_report.py
    ```
 
 3. **Verify setup:**
@@ -130,12 +128,12 @@ the transcript, and it runs, in order:
 1. Next open Monday from the schedule
 2. The cleaned transcript, `transcripts/<stem>.md`: filler out, technical terms resolved, your voice and order kept. This is the only step that may ask you something, and only if the transcript holds something that should not be public (a name, an email, an internal system)
 3. The post, by the `blog-writer` agent: MDX with a `shape` (tutorial or claim) and an `aitk` hero image
-4. In parallel: the newsletter issue (`newsletter-writer`), the tweet (`x-writer`), and the LinkedIn post plus the Hacker News or Reddit copy (`linkedin-writer`), all into `surface/<stem>/`
-5. In parallel: `post-qc`, `issue-qc`, `social-qc`, which run the checks, fix what they find, and re-check
+4. In parallel: the tweet (`x-writer`) and the LinkedIn post plus the Hacker News or Reddit copy (`linkedin-writer`), all into `surface/<stem>/`
+5. In parallel: `post-qc` and `social-qc`, which run the checks, fix what they find, and re-check
 6. `uv run tools/verify_content.py <stem>`: every check, one row each, and a `RE-RUN:` line naming any writer that has to go again
 7. Commit on `main` and push, only when the table is clean
 
-Nothing goes live at push. Vercel publishes the post at its frontmatter date, `send-issue.yml` sends the issue that morning, and `post-to-twitter.yml` tweets `x.md` and drops the surface kit into Discord so the manual part is a copy-paste from a phone.
+Nothing goes live at push. Vercel publishes the post at its frontmatter date, and `post-to-twitter.yml` tweets `x.md`. The manual part is a copy-paste from `surface/<stem>/`.
 
 If `aitk` fails to make the image, the run stops and tells you exactly what failed; say "fixed" and it continues. Any single writer can be re-spawned on its own by name against a transcript to redo one artifact.
 
@@ -143,13 +141,13 @@ If `aitk` fails to make the image, the run stops and tells you exactly what fail
 
 ### Publish morning
 
-The pipeline does everything except the part that only works when a person does it: putting the post in front of people. On publish morning the surface kit is in Discord. Post it on LinkedIn as text (link in the first comment). If it's a claim post, submit it to Hacker News and leave the author comment. If it's a tutorial, post it to r/ClaudeAI as a text post. Answer replies. That's the job.
+The pipeline does everything except the part that only works when a person does it: putting the post in front of people. On publish morning the surface kit is in `surface/<stem>/`. Post it on LinkedIn as text (link in the first comment). If it's a claim post, submit it to Hacker News and leave the author comment. If it's a tutorial, post it to r/ClaudeAI as a text post. Answer replies. That's the job.
 
 ### Available Commands
 
-- `/create-content <transcript> [--date YYYY-MM-DD] [--no-push]` - Transcript to pushed commit: post, issue, surface kit, verify table
+- `/create-content <transcript> [--date YYYY-MM-DD] [--no-push]` - Transcript to pushed commit: post, surface kit, verify table
 - `/check-buffer` - Slot ledger showing which publish dates are still open, and whether each kit is complete
-- `/traffic` - Human-filtered traffic report (Vercel, Search Console, Buttondown), interpreted
+- `/traffic` - Human-filtered traffic report (Vercel, Search Console), interpreted
 - `/setup` - Verify the local environment
 
 ### Agents
@@ -159,11 +157,9 @@ The pipeline does everything except the part that only works when a person does 
 | Agent | Writes | Fixes |
 |---|---|---|
 | `blog-writer` | `website/content/posts/<stem>.mdx`, hero image | |
-| `newsletter-writer` | `website/content/issues/<stem>.mdx` | |
 | `x-writer` | `surface/<stem>/x.md` | |
 | `linkedin-writer` | `surface/<stem>/linkedin.md`, `hn.md` or `reddit.md` | |
 | `post-qc` | | the post, in place |
-| `issue-qc` | | the issue, in place |
 | `social-qc` | | the surface kit, in place |
 
 Every agent loads `.claude/skills/my-voice/SKILL.md` (byline, anchors, hard rules, per-surface notes) and the humanizer skill. The voice is defined in that one file.
@@ -175,7 +171,7 @@ uv run tools/verify_content.py 2026-10-05-my-post            # every check
 uv run tools/verify_content.py 2026-10-05-my-post --only surface
 ```
 
-One row per check across transcript, post, issue, surface kit, and cross-checks. Rows never disappear; a missing prerequisite reads as `skip` with the reason. Exit 1 if any row failed. The `RE-RUN:` line names the owner of each failure.
+One row per check across transcript, post, surface kit, and cross-checks. Rows never disappear; a missing prerequisite reads as `skip` with the reason. Exit 1 if any row failed. The `RE-RUN:` line names the owner of each failure.
 
 ### Scheduling Posts
 
@@ -288,18 +284,6 @@ still works if one exists; these are the variable names:
 # Optional: only needed for tools/generate_embedding.py
 # (image generation now uses aitk config, not .env.local)
 OPENAI_API_KEY=your-key-here
-
-# Optional: Discord webhook for low content buffer notifications
-LOW_CONTENT_WEBHOOK=https://discord.com/api/webhooks/...
-
-# Newsletter. These are two different Buttondown keys and they are not
-# interchangeable — see newsletter/buttondown-api.md.
-#   Account key: subscribers and emails. Also set in website/.env.local,
-#   Vercel, and GitHub Actions.
-BUTTONDOWN_API_KEY=...
-#   Newsletter key: newsletter settings. Found in the `api_key` field of
-#   GET /v1/newsletters. Local tooling only. Do not deploy it anywhere.
-BUTTONDOWN_NEWSLETTER_KEY=...
 
 # Optional: Search Console feed for tools/traffic_report.py. Locally it uses
 # your gcloud login (docs/traffic-report.md); these are only for CI.
@@ -499,7 +483,6 @@ uv run tools/traffic_report.py --json
   locally). Visitors by day, page, referrer, country, device.
 - **Google Search Console** (optional): real search clicks and the queries.
   Needs a service account; see [`docs/traffic-report.md`](docs/traffic-report.md).
-- **Buttondown**: subscriber count and new subscribers in the window.
 
 A visitor counts as human if they arrived with a referrer or came direct from
 a trusted country (`analytics.trusted_countries` in `blog-config.yaml`). The
@@ -508,13 +491,13 @@ spoofing a search referrer shows up. Full notes in `docs/traffic-report.md`.
 
 ## Social Media Automation
 
-The publish-day workflow (`.github/workflows/post-to-twitter.yml`) does two things when a post goes live: tweets it, and drops the post's surface kit into Discord. The tweet is automated because a tweet from a small account is worth exactly what automation costs. LinkedIn, Hacker News, and Reddit are not automated on purpose: they distribute posts from people who show up in the thread, and automating them gets accounts banned.
+The publish-day workflow (`.github/workflows/post-to-twitter.yml`) tweets each post when it goes live. The tweet is automated because a tweet from a small account is worth exactly what automation costs. LinkedIn, Hacker News, and Reddit are not automated on purpose: they distribute posts from people who show up in the thread, and automating them gets accounts banned.
 
 ### How It Works
 
 1. **`/create-content` writes the surface kit** into `surface/<stem>/`: `x.md` for the tweet, `linkedin.md`, and `hn.md` or `reddit.md`
 2. **Posts go live daily at 6am EST** (11am UTC) via ISR
-3. **GitHub Actions runs at 6:30am EST** (11:30am UTC): `post_to_twitter.py` tweets, then `notify_surface.py` posts the surface kit to the Discord channel (`LOW_CONTENT_WEBHOOK`)
+3. **GitHub Actions runs at 6:30am EST** (11:30am UTC): `post_to_twitter.py` tweets `x.md`
 4. **You post the kit** on LinkedIn, and on HN or Reddit depending on the post's shape
 
 This standardized daily schedule means you can publish on ANY day of the week - just schedule a post for that date!
@@ -558,39 +541,15 @@ This standardized daily schedule means you can publish on ANY day of the week - 
 ```bash
 # Test Twitter posting locally (--dry-run needs no credentials)
 uv run tools/post_to_twitter.py --dry-run
-
-# Preview the surface kit Discord message for a date
-uv run tools/notify_surface.py --dry-run --date 2026-10-12
 ```
 
-## Content Buffer Monitoring
+## Content Buffer
 
-A Discord message every Saturday showing which upcoming Mondays still need a `/create-content`.
-
-### Setup
-
-1. **Add the Discord webhook to Infisical (`dev`, folder `/`), or to `.env.local`:**
-   ```bash
-   LOW_CONTENT_WEBHOOK=https://discord.com/api/webhooks/YOUR_WEBHOOK_HERE
-   ```
-
-2. **Add as GitHub secret:** Settings → Secrets and variables → Actions → `LOW_CONTENT_WEBHOOK`
-
-3. **GitHub Action runs every Saturday at 12:00 UTC** and posts the ledger. The same webhook receives the surface kit on publish mornings.
-
-### Manual Testing
-
-```bash
-# Print the ledger. Never posts to Discord, even with a webhook configured.
-uv run tools/buffer_check.py
-
-# Actually post it. Only the Saturday workflow normally does this.
-uv run tools/buffer_check.py --notify
-```
+`/check-buffer` (or `uv run tools/buffer_check.py`) shows which upcoming Mondays still need a `/create-content`. It is a local report; nothing posts it anywhere.
 
 ### What it shows
 
-One `/create-content` fills one Monday: a post, the issue derived from it, and the surface kit. The report is one row per Monday for the next two months, with `⚠️ kit missing …` on any post whose kit is incomplete:
+One `/create-content` fills one Monday: a post and its surface kit. The report is one row per Monday for the next two months, with `⚠️ kit missing …` on any post whose kit is incomplete:
 
 ```
 🚨 LOW · Content Buffer
@@ -598,13 +557,12 @@ Next /create-content needed for  Mon Sep 28  ·  16 days
 Monday
 ──────────────────────────────────────────────────────
 2 of 9 Mondays shipped
-   Mon Sep 14   Run Claude Code From Your Phone…   ✉ The agents run, I go buy shrimp
-   Mon Sep 21   Run Claude Code on Any Model…      ✉ …
+   Mon Sep 14   Run Claude Code From Your Phone…
+   Mon Sep 21   Run Claude Code on Any Model…
    Mon Sep 28   —
 ```
 
 - Status is how many Mondays are fully shipped before the first one that isn't: 0 = 🚨 LOW, 1-2 = ⚠️ WARN, 3+ = ✅ GOOD
-- A Monday with a post but no issue (or the reverse) is half-shipped, and the report names the command that fixes it
 - Anything scheduled off a publish day is listed separately so it cannot silently vanish
 
 ## Local Development

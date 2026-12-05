@@ -1,6 +1,6 @@
 """Shared content-stream lookups.
 
-Blog posts and newsletter issues use the same on-disk convention
+Blog posts use one on-disk convention
 (``YYYY-MM-DD-slug.mdx`` with an ISO 8601 ``date`` in frontmatter), so finding
 "the entry scheduled for this date" is one function for both.
 """
@@ -97,24 +97,3 @@ def get_previous_entry_date(
     """Date of the most recent entry strictly before ``before_date``, if any."""
     earlier = [e[3] for e in load_entries(content_dir) if e[3] < before_date]
     return earlier[-1] if earlier else None
-
-
-def get_latest_entry_in_window(
-    content_dir: Path,
-    after: date_type,
-    through: date_type,
-) -> Optional[Tuple[Path, dict, str]]:
-    """
-    The newest entry published in ``(after, through]``.
-
-    Half-open at the start so an entry that was already covered by the previous
-    issue is not attached twice, and inclusive at the end so a post shipping the
-    same morning as the issue still counts.
-    """
-    in_window = [e for e in load_entries(content_dir) if after < e[3] <= through]
-
-    if not in_window:
-        return None
-
-    path, frontmatter, body, _ = in_window[-1]
-    return path, frontmatter, body

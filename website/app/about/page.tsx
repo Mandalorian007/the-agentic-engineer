@@ -19,7 +19,6 @@ import { FaGithub, FaLinkedinIn } from "react-icons/fa6";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { NewsletterCta } from "@/components/newsletter-cta";
 import { AUTHOR, SITE_URL } from "@/lib/site";
 
 const CONTACT_EMAIL = AUTHOR.email;
@@ -339,11 +338,6 @@ export default function AboutPage() {
             </a>
           </Button>
         </div>
-      </section>
-
-      {/* Newsletter */}
-      <section className="mx-auto mt-20 max-w-3xl">
-        <NewsletterCta source="about" />
       </section>
 
       {/*

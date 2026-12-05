@@ -1,5 +1,5 @@
 ---
-description: Transcript in; cleaned transcript, post, issue, surface kit, verify table, pushed commit out.
+description: Transcript in; cleaned transcript, post, surface kit, verify table, pushed commit out.
 argument-hint: <transcript path or pasted text> [--date YYYY-MM-DD] [--no-push]
 ---
 
@@ -7,24 +7,23 @@ argument-hint: <transcript path or pasted text> [--date YYYY-MM-DD] [--no-push]
 
 `/create-content <transcript>` is the one entry point. A spoken or dictated
 transcript goes in. Out come, for a single Monday: the cleaned transcript,
-the blog post with its hero image, the newsletter issue, the surface kit
+the blog post with its hero image, the surface kit
 (tweet, LinkedIn, and Hacker News or Reddit copy), a verify table proving
 every piece landed, and a pushed commit.
 
 You are the orchestrator. You clean the transcript yourself, because that is
 the only step that may need to ask the user something. Everything after that
 is done by subagents you spawn with the Agent tool, in the order below. You
-never write a post, issue, or social copy yourself.
+never write a post or social copy yourself.
 
 | Artifact | Path | Made by |
 |---|---|---|
 | Cleaned transcript | `transcripts/<stem>.md` | you |
 | Blog post | `website/content/posts/<stem>.mdx` | `blog-writer` |
 | Hero image | `website/public/blog/<stem>/hero-*.webp` | `blog-writer` |
-| Newsletter issue | `website/content/issues/<stem>.mdx` | `newsletter-writer` |
 | Tweet | `surface/<stem>/x.md` | `x-writer` |
 | LinkedIn, plus HN or Reddit | `surface/<stem>/linkedin.md`, `hn.md` or `reddit.md` | `linkedin-writer` |
-| Fixes | in place | `post-qc`, `issue-qc`, `social-qc` |
+| Fixes | in place | `post-qc`, `social-qc` |
 | Verify table | printed | `tools/verify_content.py` |
 
 `<stem>` is `YYYY-MM-DD-slug` and is the same for every file.
@@ -123,10 +122,10 @@ turn. When the user says it is fixed, re-spawn `blog-writer` with the same
 prompt plus "The post exists. Generate only the images it references, then
 return." and continue at step 4.
 
-### 4. Issue and socials (parallel)
+### 4. Socials (parallel)
 
-Spawn `newsletter-writer`, `x-writer`, and `linkedin-writer` in one message,
-three Agent calls, so they run concurrently. Each prompt is the preamble,
+Spawn `x-writer` and `linkedin-writer` in one message, two Agent calls, so
+they run concurrently. Each prompt is the preamble,
 then:
 
 ```
@@ -140,13 +139,13 @@ URL: https://agentic-engineer.com/blog/<stem>
 Output: <that agent's file or files>
 ```
 
-Do nothing else until all three have returned.
+Do nothing else until both have returned.
 
 ### 5. Quality control (parallel)
 
-Spawn `post-qc`, `issue-qc`, and `social-qc` in one message. Each gets the
-preamble and the paths it needs (post path and stem; issue path, stem, post
-path, and date; kit directory, stem, post path, shape, title, and URL).
+Spawn `post-qc` and `social-qc` in one message. Each gets the preamble and
+the paths it needs (post path and stem; kit directory, stem, post path,
+shape, title, and URL).
 Collect each `STATUS:` and `ITEM:` line.
 
 ### 6. Verify
@@ -176,7 +175,7 @@ breakage; report it to the user with the detail column.
 Only when verify exited 0 and `--no-push` was not given:
 
 ```
-git add transcripts/<stem>.md website/content/posts/<stem>.mdx website/public/blog/<stem>/ website/content/issues/<stem>.mdx surface/<stem>/
+git add transcripts/<stem>.md website/content/posts/<stem>.mdx website/public/blog/<stem>/ surface/<stem>/
 git commit -m "Ship: <title>"
 git push origin main
 ```
@@ -185,8 +184,7 @@ With `--no-push`, print those three lines instead and say the files are in
 place.
 
 Nothing goes live at push. Vercel publishes the post at the frontmatter
-date, `send-issue.yml` sends the issue that morning, `post-to-twitter.yml`
-tweets `x.md` and drops the surface kit into Discord.
+date, and `post-to-twitter.yml` tweets `x.md`.
 
 ### 8. Report
 
@@ -194,9 +192,7 @@ In this order, readable on a phone:
 
 - **Post:** title, date, shape, category, path
 - **Transcript:** path, and how many items were abstracted
-- **Issue:** subject, path
-- **Surface:** which platform file was written, and that Discord receives the
-  kit on the morning of
+- **Surface:** which platform file was written
 - **Verify:** the full table, verbatim, in a fenced block
 - **QC:** any `unfixable` items from step 5, or "clean"
 - **Loops:** how many verify re-runs
@@ -205,6 +201,6 @@ In this order, readable on a phone:
 ## What is deliberately not automated
 
 Submitting to Hacker News, posting to Reddit, and posting on LinkedIn. A
-person does those on the morning of, from the surface kit in Discord.
+person does those on the morning of, from the surface kit in `surface/<stem>/`.
 Automating them gets accounts banned, and platforms distribute posts from
 people who show up in the thread.

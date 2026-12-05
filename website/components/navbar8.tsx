@@ -44,10 +44,6 @@ const NAVIGATION: MenuItem[] = [
     title: "Blog",
     url: "/blog",
   },
-  {
-    title: "Issues",
-    url: "/issues",
-  },
 ];
 
 const MOBILE_BREAKPOINT = 1024;

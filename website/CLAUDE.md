@@ -33,7 +33,6 @@ the-agentic-engineer/
 │   │   └── globals.css           # Tailwind v4 + typography styles
 │   ├── components/               # shadcn/ui + Pro blocks (navbar8, footer16, blog27)
 │   ├── content/posts/            # MDX blog posts
-│   ├── content/issues/           # MDX newsletter issues (archived at /issues)
 │   ├── lib/                      # Post loading, categories
 │   └── public/blog/              # Post images (Vercel CDN)
 │
@@ -57,7 +56,6 @@ the-agentic-engineer/
 - **Components**: shadcn/ui (Clean Slate theme)
 - **Markdown**: react-markdown + remark-gfm
 - **Code Highlighting**: react-syntax-highlighter (oneDark theme)
-- **Newsletter**: Buttondown (subscribe route + scheduled sender)
 - **Hosting**: Vercel (deploy from `website/` subdirectory)
 
 ---

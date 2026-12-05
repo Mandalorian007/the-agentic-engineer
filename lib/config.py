@@ -12,9 +12,8 @@ class ConfigError(Exception):
     pass
 
 
-# Content streams. Posts and newsletter issues share the same file convention
-# (YYYY-MM-DD-slug.mdx) and the same publishing schedule, so nearly every tool
-# can work on either one by taking a `stream` argument.
+# Content streams. Posts are the only one today; tools still take a `stream`
+# argument so paths and labels come from one place.
 STREAM_DEFAULTS = {
     'posts': {
         'content_dir': 'website/content/posts',
@@ -23,14 +22,6 @@ STREAM_DEFAULTS = {
         'noun': 'post',
         'emoji': '\U0001F4DD',
         'config_key': None,        # paths live at the top level of the config
-    },
-    'newsletter': {
-        'content_dir': 'website/content/issues',
-        'images_dir': None,        # issues carry no images
-        'label': 'Issues',
-        'noun': 'issue',
-        'emoji': '\u2709\uFE0F',
-        'config_key': 'newsletter',
     },
 }
 
@@ -111,27 +102,13 @@ def validate_config(config: Dict[str, Any]) -> None:
             f"Found: {categories}"
         )
 
-    # Optional newsletter stream. Absent is fine; present must be coherent.
-    newsletter = config.get('newsletter')
-    if newsletter is not None:
-        if not isinstance(newsletter, dict):
-            raise ConfigError("❌ blog-config.yaml: `newsletter` must be a mapping")
-
-        # send_mode is gone: issues always send. A draft nobody remembers to
-        # press send on looks identical to a successful run, while the archive
-        # clock keeps going and publishes it to people who never received it.
-        if 'send_mode' in newsletter:
-            raise ConfigError(
-                "❌ blog-config.yaml: newsletter.send_mode is no longer supported.\n"
-                "   Issues always send. Remove the key."
-            )
-
-        delay = newsletter.get('archive_delay_days', 30)
-        if not isinstance(delay, int) or isinstance(delay, bool) or delay < 0:
-            raise ConfigError(
-                "❌ blog-config.yaml: newsletter.archive_delay_days must be a "
-                "non-negative integer"
-            )
+    # The newsletter stream was removed. Fail loudly on a leftover block rather
+    # than silently ignoring config that no longer does anything.
+    if 'newsletter' in config:
+        raise ConfigError(
+            "❌ blog-config.yaml: the `newsletter:` block is no longer supported.\n"
+            "   The newsletter was removed. Delete the block."
+        )
 
 
 def get_categories() -> list:
@@ -168,13 +145,6 @@ def get_publishing_config(config: Dict[str, Any], stream: str = 'posts') -> Dict
         For monthly: day (single day name), weeks_of_month (list of ints)
     """
     publishing = config.get('publishing', {})
-
-    # The newsletter inherits the blog's schedule unless it explicitly opts out,
-    # which is what keeps an issue paired with the post that ships that morning.
-    if stream == 'newsletter':
-        override = (config.get('newsletter') or {}).get('publishing')
-        if override:
-            publishing = override
 
     frequency = publishing.get('frequency', 'weekly')
 
@@ -268,12 +238,11 @@ def get_stream_config(config: Dict[str, Any], stream: str = 'posts') -> Dict[str
     """
     Get paths and display labels for a content stream.
 
-    Tools take a stream name rather than hardcoding a directory, so the same
-    code serves blog posts and newsletter issues.
+    Tools take a stream name rather than hardcoding a directory.
 
     Args:
         config: Configuration dict from load_config()
-        stream: 'posts' or 'newsletter'
+        stream: 'posts'
 
     Returns:
         Dict with:
@@ -311,24 +280,3 @@ def get_stream_config(config: Dict[str, Any], stream: str = 'posts') -> Dict[str
         'images_dir': Path(images_dir) if images_dir else None,
     }
 
-
-def get_newsletter_config(config: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Get newsletter settings with defaults.
-
-    Args:
-        config: Configuration dict from load_config()
-
-    Returns:
-        Dict with:
-        - enabled: whether a `newsletter:` block exists at all
-        - archive_delay_days: days between sending an issue and publishing it
-        - content_dir: Path to the issues directory
-    """
-    section = config.get('newsletter') or {}
-
-    return {
-        'enabled': 'newsletter' in config,
-        'archive_delay_days': section.get('archive_delay_days', 30),
-        'content_dir': get_stream_config(config, 'newsletter')['content_dir'],
-    }

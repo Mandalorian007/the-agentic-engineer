@@ -1,12 +1,12 @@
 # Agentic Engineer Privacy Policy
 
-**Last Updated:** September 4, 2026
+**Last Updated:** December 5, 2026
 
 ## Introduction
 
 This Privacy Policy explains what Agentic Engineer LLC ("Agentic Engineer," "we," "us") collects when you visit agentic-engineer.com (the "Website") and what we do with it.
 
-The short version: the Website is a blog and a newsletter. There are no accounts, no logins, and nothing to buy. The only personal information we collect is an email address, and only if you choose to subscribe to the newsletter.
+The short version: the Website is a blog. There are no accounts, no logins, no forms, and nothing to buy. We do not collect personal information from visitors beyond what our host records to serve the pages.
 
 If you have questions about this Policy, email **matthew.fontana@agentic-engineer.com**.
 
@@ -18,27 +18,25 @@ The Website is intended for a professional audience and is not directed to child
 
 **Information you give us.**
 
-- **Email address.** Collected only when you submit the newsletter subscription form. We also record the page you subscribed from (for example, "blog-index") so we can tell which writing brings people in.
 - **Correspondence.** If you email us, we receive your message, your address, and anything you choose to include.
 
 **Information collected automatically.**
 
 - **Analytics data.** Aggregated, privacy-preserving page view and performance measurements. See "Analytics" below.
-- **Server logs.** Our hosting provider records standard request data, including IP address and user agent, as part of delivering and protecting the Website. We use a short-lived, in-memory record of IP addresses to rate-limit the subscription form against abuse. This is not retained.
+- **Server logs.** Our hosting provider records standard request data, including IP address and user agent, as part of delivering and protecting the Website.
 
-**Information we do not collect.** We do not collect names, payment details, government identifiers, precise location, or account credentials. We do not operate user accounts. We do not knowingly collect sensitive personal information as defined under applicable law.
+**Information we do not collect.** We do not collect email addresses, names, payment details, government identifiers, precise location, or account credentials. We do not operate user accounts. We do not knowingly collect sensitive personal information as defined under applicable law.
 
 ## How We Use Information
 
 We use the information above only to:
 
-1. Send you the newsletter you subscribed to, and let you unsubscribe from it.
-2. Understand, in aggregate, which pages people read.
-3. Operate, secure, and troubleshoot the Website, including rate-limiting abuse of the subscription form.
-4. Respond to you when you contact us.
-5. Comply with law.
+1. Understand, in aggregate, which pages people read.
+2. Operate, secure, and troubleshoot the Website.
+3. Respond to you when you contact us.
+4. Comply with law.
 
-We do not sell personal information. We do not share or disclose personal information for cross-context behavioral advertising or targeted advertising. We do not use your email address to profile you, and we do not send advertising on behalf of third parties.
+We do not sell personal information. We do not share or disclose personal information for cross-context behavioral advertising or targeted advertising. We do not profile visitors, and we do not send advertising on behalf of third parties.
 
 ## Cookies and Similar Technologies
 
@@ -55,7 +53,6 @@ We use **Vercel Analytics** and **Vercel Speed Insights** to measure page views 
 We use a small number of third-party providers. Each processes information only as needed to provide its service:
 
 - **Vercel Inc.** hosts the Website and provides the analytics described above.
-- **Buttondown LLC** operates the newsletter. If you subscribe, your email address, the source page, and your subscription status are stored by Buttondown, which sends the newsletter on our behalf and handles unsubscribes. See [buttondown.com/legal/privacy](https://buttondown.com/legal/privacy).
 
 If we add or replace a provider that handles personal information, we will update this Policy.
 
@@ -77,9 +74,7 @@ We do not disclose personal information to data brokers, advertisers, or marketi
 
 ## Your Choices
 
-**Unsubscribing.** Every newsletter email includes an unsubscribe link, which takes effect immediately and requires no explanation. You may also email matthew.fontana@agentic-engineer.com and we will remove you.
-
-**Access, correction, and deletion.** Email matthew.fontana@agentic-engineer.com to ask what we hold about you, to correct it, or to have it deleted. Because the only record we hold is a newsletter subscription, "delete my data" and "unsubscribe and erase me from the list" are in practice the same request, and we will honor it either way.
+**Access, correction, and deletion.** Email matthew.fontana@agentic-engineer.com to ask what we hold about you, to correct it, or to have it deleted. In practice the only personal information we hold is correspondence you chose to send us.
 
 We will respond within the time required by applicable law, and we will not discriminate against you for exercising any privacy right.
 
@@ -87,13 +82,12 @@ We will respond within the time required by applicable law, and we will not disc
 
 Residents of California, Colorado, Connecticut, Virginia, and other states with comprehensive privacy laws have rights to know, access, correct, delete, and opt out of sale or targeted advertising. We do not sell personal information and do not engage in targeted advertising, so there is nothing to opt out of. To exercise the remaining rights, use the contact address above.
 
-Under the California Consumer Privacy Act, the only category of personal information we collect is "identifiers" (an email address), collected directly from you, used for the newsletter, and retained until you unsubscribe. We have not sold or shared personal information in the preceding twelve months.
+Under the California Consumer Privacy Act, we do not collect personal information through the Website beyond the server logs and correspondence described above. We have not sold or shared personal information in the preceding twelve months.
 
 ## EU/EEA/UK Users (GDPR)
 
 If you are in the EEA or UK, our legal bases are:
 
-- **Consent** for the newsletter. You gave it by subscribing and confirming, and you may withdraw it at any time by unsubscribing, without affecting processing already carried out.
 - **Legitimate interests** for aggregate analytics, security, and abuse prevention, balanced against your rights.
 
 You have rights of access, rectification, erasure, restriction, portability, and objection, and the right to lodge a complaint with your supervisory authority. Contact matthew.fontana@agentic-engineer.com to exercise them.
@@ -104,7 +98,7 @@ We use HTTPS throughout, keep credentials out of the Website's source, and limit
 
 ## Data Retention
 
-We retain your email address until you unsubscribe or ask us to delete it. Aggregate analytics contain no personal identifiers and are retained on our analytics provider's standard schedule. Server logs are retained by our hosting provider on its standard schedule.
+We retain correspondence only as long as needed to respond to it. Aggregate analytics contain no personal identifiers and are retained on our analytics provider's standard schedule. Server logs are retained by our hosting provider on its standard schedule.
 
 ## International Transfers
 

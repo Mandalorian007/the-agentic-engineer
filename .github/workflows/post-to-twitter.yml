@@ -51,16 +51,3 @@ jobs:
           if [ -n "${{ inputs.date }}" ]; then ARGS="$ARGS --date ${{ inputs.date }}"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
           uv run tools/post_to_twitter.py $ARGS
-
-      # The manual half of distribution (LinkedIn, HN, Reddit) starts from the
-      # surface kit in surface/<stem>/. Drop it in Discord so it's a phone
-      # copy-paste. Runs even if the tweet step failed: a missing tweet should
-      # not also cost the LinkedIn and Reddit posts.
-      - name: Post surface kit to Discord
-        if: ${{ !cancelled() && inputs.dry_run != true }}
-        env:
-          LOW_CONTENT_WEBHOOK: ${{ secrets.LOW_CONTENT_WEBHOOK }}
-        run: |
-          ARGS=""
-          if [ -n "${{ inputs.date }}" ]; then ARGS="$ARGS --date ${{ inputs.date }}"; fi
-          uv run tools/notify_surface.py $ARGS

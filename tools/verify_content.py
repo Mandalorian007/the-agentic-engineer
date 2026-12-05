@@ -13,7 +13,7 @@ Usage:
     uv run tools/verify_content.py <stem> --only post surface
     uv run tools/verify_content.py <stem> --skip transcript
 
-Groups: transcript post issue surface qc
+Groups: transcript post surface qc
 
 Exit codes:
     0  no row failed
@@ -37,22 +37,15 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from lib import surface
 from lib.config import (
     load_config,
-    get_newsletter_config,
     get_publishing_config,
     get_stream_config,
 )
 from lib.content import load_entries, parse_entry_date
 from lib.frontmatter import FrontmatterError
-from lib.issue_checks import (
-    BODY_MAX_WORDS as ISSUE_MAX_WORDS,
-    BODY_MIN_WORDS as ISSUE_MIN_WORDS,
-    DESCRIPTION_MAX,
-    DESCRIPTION_MIN,
-    SUBJECT_MAX,
-    measure_issue,
-)
 from lib.post_checks import (
     BODY_MIN_WORDS as POST_MIN_WORDS,
+    DESCRIPTION_MAX,
+    DESCRIPTION_MIN,
     TITLE_MAX,
     TITLE_MIN,
     measure_post,
@@ -68,7 +61,7 @@ from lib.social_validator import (
 from lib.validator import VALID_CATEGORIES
 
 PROJECT_ROOT = Path(__file__).parent.parent
-GROUPS = ["transcript", "post", "issue", "surface", "qc"]
+GROUPS = ["transcript", "post", "surface", "qc"]
 
 PASS, FAIL, WARN, SKIP = "pass", "fail", "warn", "skip"
 STATUS_GLYPH = {PASS: "✔ pass", FAIL: "✘ FAIL", WARN: "⚠ warn", SKIP: "– skip"}
@@ -91,7 +84,6 @@ CONSULTING_RE = re.compile(
 BANNED_OPENERS = ("every ai vendor", "your team has", "your vp")
 SENTENCE_END_RE = re.compile(r"[.!?](?:\s|$)")
 POST_KEYS = ["title", "description", "date", "category", "hashtags", "shape"]
-ISSUE_KEYS = ["title", "subject", "description", "date"]
 SUBREDDITS = {"r/ClaudeAI", "r/ClaudeCode"}
 REDDIT_MIN_WORDS, REDDIT_MAX_WORDS = 150, 450
 REDDIT_TITLE_MAX = 300
@@ -119,14 +111,11 @@ class Context:
         self.domain = self.config.get("domain", "agentic-engineer.com")
         self.url = build_url(stem, self.domain)
         self.posts_dir = PROJECT_ROOT / get_stream_config(self.config, "posts")["content_dir"]
-        self.issues_dir = PROJECT_ROOT / get_stream_config(self.config, "newsletter")["content_dir"]
         self.images_dir = PROJECT_ROOT / get_stream_config(self.config, "posts")["images_dir"] / stem
         self.transcript_path = PROJECT_ROOT / "transcripts" / f"{stem}.md"
         self.post_path = self.posts_dir / f"{stem}.mdx"
-        self.issue_path = self.issues_dir / f"{stem}.mdx"
         self.kit_dir = surface.kit_dir(stem)
         self.publishing = get_publishing_config(self.config, "posts")
-        self.newsletter = get_newsletter_config(self.config)
 
     # --- transcript ---
     @cached_property
@@ -154,18 +143,6 @@ class Context:
             return None
         value = self.post.frontmatter.get("shape")
         return str(value) if value else None
-
-    # --- issue ---
-    @cached_property
-    def issue(self):
-        try:
-            return measure_issue(self.issue_path)
-        except (FileNotFoundError, ValueError, FrontmatterError) as e:
-            return e
-
-    @property
-    def issue_ok(self) -> bool:
-        return not isinstance(self.issue, Exception)
 
     # --- surface ---
     def kit(self, name: str) -> Optional[str]:
@@ -211,20 +188,6 @@ class Context:
             return WARN, f"0 errors, {len(warnings)} warning(s)"
         return PASS, f"0 errors, {len(alerts)} suggestion(s)"
 
-    # --- send_issue dry run ---
-    @cached_property
-    def send_issue(self) -> Optional[subprocess.CompletedProcess]:
-        if not self.issue_ok or self.issue.send_date is None:
-            return None
-        date = self.issue.send_date.strftime("%Y-%m-%d")
-        try:
-            return subprocess.run(
-                [sys.executable, "tools/send_issue.py", "--dry-run", "--date", date],
-                capture_output=True, text=True, cwd=PROJECT_ROOT, timeout=120,
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -234,12 +197,6 @@ def _need_post(ctx: Context):
     """Skip detail when the post is unusable, else None."""
     if not ctx.post_ok:
         return SKIP, "post missing or unparseable"
-    return None
-
-
-def _need_issue(ctx: Context):
-    if not ctx.issue_ok:
-        return SKIP, "issue missing or unparseable"
     return None
 
 
@@ -502,139 +459,6 @@ def p18(ctx):
 
 
 # ---------------------------------------------------------------------------
-# issue
-# ---------------------------------------------------------------------------
-
-def i1(ctx):
-    if not ctx.issue_path.is_file():
-        return FAIL, f"{ctx.issue_path.relative_to(PROJECT_ROOT)} missing"
-    if not ctx.issue_ok:
-        return FAIL, f"unparseable: {str(ctx.issue).splitlines()[0][:70]}"
-    return PASS, ctx.issue_path.name
-
-
-def i2(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    fm = ctx.issue.frontmatter
-    missing = [k for k in ISSUE_KEYS if not fm.get(k)]
-    stray = [k for k in ("category", "hashtags", "social") if k in fm]
-    if not missing and not stray:
-        return PASS, ", ".join(ISSUE_KEYS) + (", archive_date" if "archive_date" in fm else "")
-    parts = []
-    if missing:
-        parts.append(f"missing {', '.join(missing)}")
-    if stray:
-        parts.append(f"unexpected {', '.join(stray)}")
-    return FAIL, "; ".join(parts)
-
-
-def i3(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    if ctx.issue.send_date is None:
-        return FAIL, "issue date unparseable"
-    if not ctx.post_ok:
-        return SKIP, "post missing; cannot compare"
-    post_date = _fm_datetime(ctx.post.frontmatter.get("date"))
-    if post_date is None:
-        return SKIP, "post date unparseable"
-    if ctx.issue.send_date != post_date:
-        return FAIL, f"issue {ctx.issue.send_date.isoformat()} != post {post_date.isoformat()}"
-    return PASS, ctx.issue.send_date.isoformat() + "Z"
-
-
-def i4(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    n = len(ctx.issue.subject)
-    if n == 0:
-        return FAIL, "missing"
-    return (PASS if n <= SUBJECT_MAX else FAIL), f"{n} chars (max {SUBJECT_MAX})"
-
-
-def i5(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    n = len(ctx.issue.description)
-    return (PASS if DESCRIPTION_MIN <= n <= DESCRIPTION_MAX else FAIL), f"{n} chars ({DESCRIPTION_MIN}-{DESCRIPTION_MAX})"
-
-
-def i6(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    m = ctx.issue
-    if m.archive_date_error:
-        return FAIL, m.archive_date_error
-    if m.archive_date is None:
-        return PASS, f"defaults to +{ctx.newsletter['archive_delay_days']} days"
-    if m.send_date and m.archive_date <= m.send_date:
-        return FAIL, f"archive {m.archive_date:%Y-%m-%d} not after send {m.send_date:%Y-%m-%d}"
-    gap = (m.archive_date - m.send_date).days if m.send_date else None
-    return PASS, f"+{gap} days" if gap is not None else m.archive_date.isoformat()
-
-
-def i7(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    n = ctx.issue.word_count
-    ok = ISSUE_MIN_WORDS <= n <= ISSUE_MAX_WORDS
-    return (PASS if ok else FAIL), f"{n} words ({ISSUE_MIN_WORDS}-{ISSUE_MAX_WORDS})"
-
-
-def i8(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    return (PASS if ctx.issue.has_code_block else FAIL), ("present" if ctx.issue.has_code_block else "no fenced code block")
-
-
-def i9(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    return (FAIL if ctx.issue.has_local_image else PASS), ("local image reference" if ctx.issue.has_local_image else "none")
-
-
-def i10(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    return _dash_report(strip_all_code(ctx.issue.body))
-
-
-def i11(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    text = strip_all_code(ctx.issue.body)
-    status, detail = _regex_report(text, TENURE_RE, "tenure claim(s)")
-    if status == FAIL:
-        return status, detail
-    return _regex_report(text, CONSULTING_RE, "consulting phrase(s)")
-
-
-def i12(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    return ctx.vale(ctx.issue_path)
-
-
-def i13(ctx):
-    if (skip := _need_issue(ctx)):
-        return skip
-    proc = ctx.send_issue
-    if proc is None:
-        return SKIP, "send_issue.py did not run"
-    if proc.returncode != 0:
-        tail = (proc.stderr or proc.stdout).strip().splitlines()
-        return FAIL, f"exit {proc.returncode}: {tail[-1][:70] if tail else ''}"
-    out = proc.stdout
-    if ctx.post_ok and ctx.post.title and ctx.post.title not in out:
-        return FAIL, "post title not in the composed email"
-    relative = re.findall(r"\]\((?:/|\.\./)[^)]*\)", out)
-    if relative:
-        return FAIL, f"{len(relative)} relative link(s); first {relative[0][:50]}"
-    return PASS, "composes; post attached; links absolute"
-
-
-# ---------------------------------------------------------------------------
 # surface
 # ---------------------------------------------------------------------------
 
@@ -802,14 +626,14 @@ def q1(ctx):
 def q2(ctx):
     if ctx.stem_date is None:
         return SKIP, "stem is not dated"
-    clashes = []
-    for directory, label in ((ctx.posts_dir, "post"), (ctx.issues_dir, "issue")):
-        for path, _, _, entry_date in load_entries(directory):
-            if entry_date == ctx.stem_date and path.stem != ctx.stem:
-                clashes.append(f"{label} {path.name}")
+    clashes = [
+        path.name
+        for path, _, _, entry_date in load_entries(ctx.posts_dir)
+        if entry_date == ctx.stem_date and path.stem != ctx.stem
+    ]
     if clashes:
         return FAIL, "; ".join(clashes)
-    return PASS, f"only this post and issue on {ctx.stem_date}"
+    return PASS, f"only this post on {ctx.stem_date}"
 
 
 def q3(ctx):
@@ -839,7 +663,6 @@ def q4(ctx):
         f"transcripts/{ctx.stem}.md",
         str(ctx.post_path.relative_to(PROJECT_ROOT)),
         str(ctx.images_dir.relative_to(PROJECT_ROOT)) + "/",
-        str(ctx.issue_path.relative_to(PROJECT_ROOT)),
         str(ctx.kit_dir.relative_to(PROJECT_ROOT)) + "/",
     )
     other = []
@@ -881,19 +704,6 @@ CHECKS: List[Tuple[str, str, str, str, Callable]] = [
     ("P16", "post", "blog-writer", "no consulting language", p16),
     ("P17", "post", "blog-writer", "vale prose lint", p17),
     ("P18", "post", "blog-writer", "links present", p18),
-    ("I1", "issue", "newsletter-writer", "issue exists and parses", i1),
-    ("I2", "issue", "newsletter-writer", "frontmatter keys", i2),
-    ("I3", "issue", "newsletter-writer", "date matches post", i3),
-    ("I4", "issue", "newsletter-writer", "subject length", i4),
-    ("I5", "issue", "newsletter-writer", "description length", i5),
-    ("I6", "issue", "newsletter-writer", "archive_date after date", i6),
-    ("I7", "issue", "newsletter-writer", "body length", i7),
-    ("I8", "issue", "newsletter-writer", "pasteable code block", i8),
-    ("I9", "issue", "newsletter-writer", "no local images", i9),
-    ("I10", "issue", "newsletter-writer", "no em or en dashes in prose", i10),
-    ("I11", "issue", "newsletter-writer", "no tenure or consulting language", i11),
-    ("I12", "issue", "newsletter-writer", "vale prose lint", i12),
-    ("I13", "issue", "newsletter-writer", "email composes (send_issue --dry-run)", i13),
     ("S1", "surface", "orchestrator", "kit directory exists", s1),
     ("S2", "surface", "x-writer", "x.md within budget, no URL", s2),
     ("S3", "surface", "linkedin-writer", "linkedin.md within limits, hook line", s3),

@@ -3,9 +3,8 @@
 Get the next publish date based on configured schedule.
 
 Usage:
-    uv run tools/next_publish_date.py                       # next blog post slot
-    uv run tools/next_publish_date.py --stream newsletter   # next issue slot
-    uv run tools/next_publish_date.py --count 4             # plan a batch ahead
+    uv run tools/next_publish_date.py               # next blog post slot
+    uv run tools/next_publish_date.py --count 4     # plan a batch ahead
 """
 
 import argparse
@@ -65,13 +64,7 @@ def format_date_for_frontmatter(date: datetime) -> str:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Get the next available publish date for a content stream"
-    )
-    parser.add_argument(
-        "--stream",
-        choices=["posts", "newsletter"],
-        default="posts",
-        help="Which content stream to schedule into (default: posts)",
+        description="Get the next available blog post publish date"
     )
     parser.add_argument(
         "--count",
@@ -88,23 +81,15 @@ def main():
     # Load configuration
     try:
         config = load_config()
-        pub_config = get_publishing_config(config, args.stream)
-        stream_cfg = get_stream_config(config, args.stream)
-        other = "newsletter" if args.stream == "posts" else "posts"
-        other_cfg = get_stream_config(config, other)
+        pub_config = get_publishing_config(config)
+        stream_cfg = get_stream_config(config)
     except Exception as e:
         print(f"❌ Error loading configuration: {e}", file=sys.stderr)
         sys.exit(1)
 
     content_dir = stream_cfg["content_dir"]
 
-    # Get all existing dates in this stream
     post_dates = get_all_post_dates(content_dir)
-
-    # Dates taken in the OTHER stream are not collisions. A post and an issue
-    # sharing a Monday is the intended pairing, so we only look them up to
-    # report on it.
-    paired_dates = {d.date() for d in get_all_post_dates(other_cfg["content_dir"])}
 
     # Determine starting date (latest entry or today)
     if post_dates:
@@ -136,10 +121,6 @@ def main():
     print(f"Directory name: {format_date_for_dirname(next_date)}-your-slug-here")
     print(f"Frontmatter date: {format_date_for_frontmatter(next_date)}")
     print(f"Day: {next_date.strftime('%A, %B %d, %Y')}")
-    # "Same day" rather than "paired": an issue with no post on its own date can
-    # still carry an earlier one, so absence here does not mean it ships alone.
-    print(f"Same-day {other_cfg['noun']}: "
-          f"{'yes' if next_date.date() in paired_dates else 'none'}")
     print("-" * 40)
 
     # Further slots, for planning a batch before travel
@@ -150,9 +131,7 @@ def main():
         for _ in range(args.count):
             while slot.date() in taken:
                 slot = get_next_publish_date(slot, pub_config)
-            noun = other_cfg["noun"]
-            pair = f"same-day {noun}" if slot.date() in paired_dates else f"no same-day {noun}"
-            print(f"  {format_date_for_dirname(slot)}  {slot.strftime('%A')}  ({pair})")
+            print(f"  {format_date_for_dirname(slot)}  {slot.strftime('%A')}")
             taken.add(slot.date())
 
     # Show context

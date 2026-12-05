@@ -1,6 +1,6 @@
 ---
 name: my-voice
-description: Matthew Fontana's voice for posts, issues, and social copy on agentic-engineer.com. Load before drafting or editing any content.
+description: Matthew Fontana's voice for posts and social copy on agentic-engineer.com. Load before drafting or editing any content.
 ---
 
 # my-voice
@@ -28,7 +28,7 @@ something I actually run."
 
 ## Hard rules
 
-These apply to every surface: post, issue, X, LinkedIn, Hacker News, Reddit.
+These apply to every surface: post, X, LinkedIn, Hacker News, Reddit.
 
 - **First-person practitioner.** "I built", "I run", "I watched this fail".
   Never "your team", "your VP", never trend-report essay voice. Second person
@@ -115,11 +115,6 @@ as a slide deck. No closing "In conclusion".
 months. Second person is allowed in a tutorial's instructions. The intro
 states the problem in the first two sentences. The post ends when the content
 ends, without a call to action paragraph.
-
-**Newsletter issue.** A dated letter, first person, past tense. "Last week I…"
-rather than "One should…". It says what the post cannot: what it felt like to
-run, what you would tell a friend, what you are still unsure about. It never
-summarises the post, because the sender attaches the post underneath.
 
 **X.** One observation or lived take, under the budget the validator
 enforces. The URL is the call to action, so the text does not need one. No

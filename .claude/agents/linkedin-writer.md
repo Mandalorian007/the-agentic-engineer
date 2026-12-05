@@ -30,8 +30,7 @@ title, the shape (`tutorial` or `claim`), and the URL. Create
 ## linkedin.md (always)
 
 Bare text, no frontmatter, no heading. At most 3000 characters. **No URL in
-the body**; it goes in the first comment, and the Discord message tells the
-poster that.
+the body**; it goes in the first comment.
 
 Sequence:
 

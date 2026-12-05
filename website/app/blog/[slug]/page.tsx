@@ -17,7 +17,6 @@ import { ShareButtons } from "@/components/share-buttons";
 import { TableOfContents } from "@/components/table-of-contents";
 import { ReadingProgress } from "@/components/reading-progress";
 import { HeadingWithAnchor } from "@/components/heading-with-anchor";
-import { NewsletterCta } from "@/components/newsletter-cta";
 import { AuthorSignature } from "@/components/author-signature";
 import { UnpublishedBanner } from "@/components/unpublished-banner";
 import { previewUnpublished } from "@/lib/preview";
@@ -326,12 +325,6 @@ export default async function BlogPostPage(props: BlogPostPageProps) {
           {/* Sign-off: put a name and a face on the argument. */}
           <div className="mt-10">
             <AuthorSignature />
-          </div>
-
-          {/* Newsletter: the highest-intent moment on the site is right here,
-              when someone has just finished the whole post. */}
-          <div className="mt-12">
-            <NewsletterCta source={`post:${params.slug}`} />
           </div>
         </article>
 

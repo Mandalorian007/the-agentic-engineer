@@ -20,7 +20,7 @@ image_generation:
 # yields 26 slots a year instead of 24.
 publishing:
   frequency: "weekly"
-  days: ["monday"]           # One post and one issue every Monday
+  days: ["monday"]           # One post every Monday
   time: "11:00:00"           # Publish time (UTC) - 6am EST - posts go live for ISR
 
 # Traffic report (tools/traffic_report.py)
@@ -31,18 +31,6 @@ analytics:
   trusted_countries: [US, CA, GB, IE, DE, FR, NL, BE, CH, AT, SE, NO, DK, FI,
                       ES, PT, IT, PL, CZ, AU, NZ, JP, KR, IL, BR, MX]
 
-# Newsletter issues (second content stream)
-# Issues live alongside posts and inherit the publishing schedule above, so each
-# issue ships on the same morning as its post. Uncomment `publishing:` only to
-# decouple the two.
-newsletter:
-  content_dir: "website/content/issues"
-  archive_delay_days: 30       # issue goes public at /issues this long after send
-  # publishing:
-  #   frequency: "biweekly"
-  #   day: "sunday"
-  #   anchor: "2026-09-13"
-  #   time: "12:00:00"
 
 # Categories (validation reference)
 categories:
