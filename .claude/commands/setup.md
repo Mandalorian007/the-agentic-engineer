@@ -16,6 +16,10 @@ Note that it runs a production build at the end, so stop `pnpm dev` first.
 
 ## Environment variables
 
+Local values are stored in Infisical (`dev`, folders `/` and `/website`) and
+injected by `tools/with-secrets <command>` and by `pnpm dev` in `website/`.
+The lists below are the variable names; a `.env.local` file is the fallback.
+
 ### Root `.env.local` — Python tooling
 
 ```bash

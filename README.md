@@ -99,8 +99,10 @@ posts, and the cadence went weekly.
    # Image generation credentials (one-time, interactive)
    aitk config
 
-   # Optional: only needed for tools/generate_embedding.py
-   # echo "OPENAI_API_KEY=your-key-here" > .env.local
+   # Secrets come from Infisical (project linked in .infisical.yaml), not a
+   # .env.local file. Log in once, then run tools through tools/with-secrets:
+   infisical login
+   tools/with-secrets uv run tools/send_issue.py --dry-run
    ```
 
 3. **Verify setup:**
@@ -274,7 +276,13 @@ categories:
   - opinions
 ```
 
-### .env.local
+### Secrets (Infisical, formerly `.env.local`)
+
+Local secrets live in Infisical: environment `dev`, folder `/` for the Python
+tools and `/website` for the site. `tools/with-secrets <command>` injects the
+root set (`infisical run --env dev -- <command>`), and `pnpm dev` in `website/`
+injects the `/website` set (`pnpm dev:raw` skips Infisical). A `.env.local`
+still works if one exists; these are the variable names:
 
 ```bash
 # Optional: only needed for tools/generate_embedding.py
@@ -548,7 +556,7 @@ This standardized daily schedule means you can publish on ANY day of the week - 
 ### Manual Testing
 
 ```bash
-# Test Twitter posting locally (uses .env.local)
+# Test Twitter posting locally (--dry-run needs no credentials)
 uv run tools/post_to_twitter.py --dry-run
 
 # Preview the surface kit Discord message for a date
@@ -561,7 +569,7 @@ A Discord message every Saturday showing which upcoming Mondays still need a `/c
 
 ### Setup
 
-1. **Add Discord webhook to `.env.local`:**
+1. **Add the Discord webhook to Infisical (`dev`, folder `/`), or to `.env.local`:**
    ```bash
    LOW_CONTENT_WEBHOOK=https://discord.com/api/webhooks/YOUR_WEBHOOK_HERE
    ```
