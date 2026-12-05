@@ -37,12 +37,6 @@ export const SITE_DESCRIPTION =
 export const SITE_TAGLINE =
   "Encoding what you're great at into agent workflows. By a builder, for builders.";
 
-/**
- * The newsletter. Named separately from the site because it is its own thing:
- * subscribers get the letter first, the archive follows a month later.
- */
-export const NEWSLETTER_NAME = "Agentic Engineer Journey";
-
 export const AUTHOR = {
   name: "Matthew Fontana",
   /** The brand name doubles as the job title. That is the whole point of it. */

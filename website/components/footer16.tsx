@@ -21,7 +21,6 @@ const NAVIGATION = [
     links: [
       { name: "About", href: "/about" },
       { name: "Blog", href: "/blog" },
-      { name: "Issues", href: "/issues" },
     ],
   },
   {

@@ -1,5 +1,5 @@
 ---
-description: Pull the human-filtered traffic report (Vercel, Search Console, Buttondown) and reason about it
+description: Pull the human-filtered traffic report (Vercel, Search Console) and reason about it
 ---
 
 Run the traffic report and interpret it. Do not open the Vercel dashboard; the
@@ -27,7 +27,6 @@ uv run tools/traffic_report.py [--days N | --since YYYY-MM-DD] [--top N] [--no-g
 - Search Console is the only feed that counts real search clicks and shows
   queries. If it says "Not configured", say that the search numbers are
   missing rather than inferring them from Vercel referrers.
-- Newsletter subscribers come from Buttondown.
 
 ## What to hand back
 

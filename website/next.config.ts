@@ -16,18 +16,11 @@ const nextConfig: NextConfig = {
         destination: '/speaking',
         permanent: true,
       },
-      // The email archive shipped briefly as /notes. Keep both shapes alive so
-      // an early link, or one already in an inbox, does not 404.
-      {
-        source: '/notes',
-        destination: '/issues',
-        permanent: true,
-      },
-      {
-        source: '/notes/:slug',
-        destination: '/issues/:slug',
-        permanent: true,
-      },
+      // The newsletter (and its /issues archive, briefly /notes) is gone.
+      // Send old links, including ones sitting in inboxes, to the blog.
+      ...['/issues', '/issues/:slug', '/notes', '/notes/:slug', '/subscribe'].map(
+        (source) => ({ source, destination: '/blog', permanent: true }),
+      ),
     ];
   },
 };
